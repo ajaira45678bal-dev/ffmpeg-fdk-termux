@@ -37,7 +37,10 @@ jobs:
         run: |
           SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include"
           mkdir -p "$SYSROOT/log"
-          printf '#include <android/log.h>\n' > "$SYSROOT/log/log.h"
+            cat > "/log/log.h" <<'EOF'
+            #include <android/log.h>
+            static inline int android_errorWriteLog(int tag, const char *subTag) { (void)tag; (void)subTag; return 0; }
+            EOF
       - name: Build FDK-AAC
         run: |
           set -euo pipefail
