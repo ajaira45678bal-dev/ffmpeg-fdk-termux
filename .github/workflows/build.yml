@@ -15,23 +15,34 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git cmake ninja-build nasm yasm pkg-config wget xz-utils
+          sudo apt-get install -y git cmake ninja-build nasm yasm pkg-config wget xz-utils unzip
 
       - name: Download Android NDK
-          test -f "$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/log/log.h" && echo "ANDROID LOG HEADER FOUND" || echo "ANDROID LOG HEADER MISSING"        run: |
+        run: |
           wget -q https://dl.google.com/android/repository/android-ndk-r27d-linux.zip
           unzip -q android-ndk-r27d-linux.zip
-          echo "NDK=$GITHUB_WORKSPACE/android-ndk-r27d" >> $GITHUB_ENV
+          echo "NDK=$GITHUB_WORKSPACE/android-ndk-r27d" >> "$GITHUB_ENV"
+
+      - name: Verify Android NDK headers
+        run: |
+          HEADER="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include/android/log.h"
+          if [ -f "$HEADER" ]; then
+            echo "ANDROID LOG HEADER FOUND"
+          else
+            echo "ANDROID LOG HEADER MISSING"
+            exit 1
+          fi
 
       - name: Build FDK-AAC
         run: |
-          set -o pipefail
+          set -euo pipefail
           {
             git clone --depth 1 --branch v2.0.3 https://github.com/mstorsjo/fdk-aac.git
             cmake -S fdk-aac -B fdk-build -G Ninja \
-              -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/android-ndk-r27d/build/cmake/android.toolchain.cmake" \
+              -DCMAKE_TOOLCHAIN_FILE="$NDK/build/cmake/android.toolchain.cmake" \
               -DANDROID_ABI=arm64-v8a \
               -DANDROID_PLATFORM=24 \
+              -DCMAKE_CXX_FLAGS=-D__ANDROID_NDK__ \
               -DCMAKE_BUILD_TYPE=Release \
               -DBUILD_SHARED_LIBS=OFF \
               -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/fdk-install"
@@ -41,6 +52,7 @@ jobs:
 
       - name: Build FFmpeg 9.1
         run: |
+          set -euo pipefail
           wget -q https://ffmpeg.org/releases/ffmpeg-9.1.tar.xz
           tar -xf ffmpeg-9.1.tar.xz
           cd ffmpeg-9.1
@@ -99,4 +111,3 @@ jobs:
           path: fdk-build.log
           if-no-files-found: warn
           retention-days: 7
-
