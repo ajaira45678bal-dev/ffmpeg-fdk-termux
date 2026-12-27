@@ -25,16 +25,19 @@ jobs:
 
       - name: Build FDK-AAC
         run: |
-          git clone --depth 1 --branch v2.0.3 https://github.com/mstorsjo/fdk-aac.git
-          cmake -S fdk-aac -B fdk-build -G Ninja \
-            -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/android-ndk-r27d/build/cmake/android.toolchain.cmake" \
-            -DANDROID_ABI=arm64-v8a \
-            -DANDROID_PLATFORM=24 \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DBUILD_SHARED_LIBS=OFF \
-            -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/fdk-install"
-          cmake --build fdk-build --parallel 4
-          cmake --install fdk-build
+          set -o pipefail
+          {
+            git clone --depth 1 --branch v2.0.3 https://github.com/mstorsjo/fdk-aac.git
+            cmake -S fdk-aac -B fdk-build -G Ninja \
+              -DCMAKE_TOOLCHAIN_FILE="$GITHUB_WORKSPACE/android-ndk-r27d/build/cmake/android.toolchain.cmake" \
+              -DANDROID_ABI=arm64-v8a \
+              -DANDROID_PLATFORM=24 \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DBUILD_SHARED_LIBS=OFF \
+              -DCMAKE_INSTALL_PREFIX="$GITHUB_WORKSPACE/fdk-install"
+            cmake --build fdk-build --parallel 4
+            cmake --install fdk-build
+          } 2>&1 | tee "$GITHUB_WORKSPACE/fdk-build.log"
 
       - name: Build FFmpeg 9.1
         run: |
@@ -87,3 +90,13 @@ jobs:
           name: FFmpeg-9.1-Android-ARM64-FDK
           path: FFmpeg-9.1-Android-ARM64-FDK.tar.gz
           retention-days: 7
+
+      - name: Upload FDK-AAC Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdk-aac-build-log
+          path: fdk-build.log
+          if-no-files-found: warn
+          retention-days: 7
+
