@@ -33,6 +33,11 @@ jobs:
             exit 1
           fi
 
+      - name: Add legacy Android log header
+        run: |
+          SYSROOT="$NDK/toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/include"
+          mkdir -p "$SYSROOT/log"
+          printf '#include <android/log.h>\n' > "$SYSROOT/log/log.h"
       - name: Build FDK-AAC
         run: |
           set -euo pipefail
